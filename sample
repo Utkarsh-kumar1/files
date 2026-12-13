@@ -1,0 +1,62 @@
+https://chatgpt.com/share/6b1ee0d8-6298-83ec-8b1a-c224b7389f51
+
+https://share.google/aimode/My9SQRDOEuOUPsLeO
+
+
+Yes. You can enforce **positive integers at the database level**, so invalid values are rejected even if someone bypasses your Java/application validation.
+
+Since you're using MySQL 8.0, you have two main options.
+
+## **1. Using CHECK constraint (Recommended)**
+
+```
+CREATE TABLE products (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    quantity INT NOT NULL,
+    CONSTRAINT chk_positive_quantity CHECK (quantity > 0)
+);
+```
+
+This ensures:
+
+- `1`, `10`, `100` → Allowed
+- `0` → Rejected
+- `-5` → Rejected
+- `NULL` → Rejected because of `NOT NULL`
+- `1.5` → Not stored as a fractional integer because the column is `INT` (MySQL may convert it depending on SQL mode).
+
+For an existing table:
+
+```
+ALTER TABLE products
+ADD CONSTRAINT chk_positive_quantity CHECK (quantity > 0);
+```
+
+## **2. Using UNSIGNED**
+
+```
+quantity INT UNSIGNED NOT NULL
+```
+
+This prevents negative values but **allows zero**.
+
+| Constraint           | Negative | Zero | Positive |
+| -------------------- | -------- | ---- | -------- |
+| INT                  | Yes      | Yes  | Yes      |
+| INT UNSIGNED         | No       | Yes  | Yes      |
+| CHECK (quantity > 0) | No       | No   | Yes      |
+
+## **My recommendation**
+
+Use:
+
+```
+quantity INT UNSIGNED NOT NULL,
+CONSTRAINT chk_quantity CHECK (quantity > 0)
+```
+
+This provides clear database-level enforcement.
+
+**Important:** MySQL 8.0.16 and later enforce CHECK constraints. Earlier MySQL 8.0 versions parsed but ignored them.
+
+If you tell me your MySQL version and table structure, I can write the exact `ALTER TABLE` statement for your existing database.
